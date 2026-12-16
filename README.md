@@ -86,6 +86,28 @@ DSR > 0.95 is not a 5%-level test. Under the null it passed in 0 of 200 simulate
 
 The full tables are in [`results/headline.md`](results/headline.md) and [`results/monte_carlo.md`](results/monte_carlo.md).
 
+## How many years the DSR needs (added 2026-12-16)
+
+The power numbers above are all for five years of data. To see how power grows with length, I simulated a family of 118 trials with daily Normal returns and a pairwise correlation of 0.5, close to the real family's average, and planted a true Sharpe ratio in one trial the same way as in the real-family runs. Each cell pools 2,000 datasets, so a share near 50% has a standard error of about 1.1 points. The simulated family is simpler than the real one (equal correlations, no fat tails), but at five years it gives about the same answer: 9.2% power at a true Sharpe of 1 against 10.8% on the real family, and 77.5% at a true Sharpe of 2 against 76.7%.
+
+| True Sharpe | Years | DSR > 0.95 with N = 118 | DSR > 0.95 with adjusted N | Threshold from the null |
+|---|---|---|---|---|
+| none | 1 to 20 | 1.4% to 1.8% | 2.3% to 2.9% | 3.6% to 5.6% |
+| 0.5 | 20 | 8.5% | 11.7% | 18.3% |
+| 1 | 5 | 9.2% | 12.8% | 17.0% |
+| 1 | 10 | 32.8% | 41.2% | 50.2% |
+| 1 | 20 | 76.2% | 82.0% | 87.5% |
+| 1.5 | 5 | 37.2% | 45.7% | 52.3% |
+| 1.5 | 10 | 85.0% | 89.4% | 92.8% |
+| 2 | 2 | 19.9% | 25.9% | 32.9% |
+| 2 | 5 | 77.5% | 83.0% | 87.7% |
+
+With 118 trials, DSR > 0.95 with N = 118 does not reach 80% power for a true Sharpe of 1 even with 20 years of daily data (76.2%). It needs about 10 years for a Sharpe of 1.5 and a bit more than 5 for a Sharpe of 2. A true Sharpe of 0.5 is close to invisible at any length I tried. The adjusted N and the threshold from the null add up to 17 points of power. That shortens the data needed only a little: even the threshold from the null is at 50% after 10 years for a Sharpe of 1, and passes 80% only somewhere between 10 and 20 years. So a failed DSR on five or ten years of data says very little about a strategy with a true Sharpe near 1. Every row, and the figure, is in [`results/power_years.md`](results/power_years.md).
+
+![Share of simulated datasets where the best of 118 trials passes, against years of daily data, for four planted Sharpe ratios and no edge, under three thresholds.](results/power_years.png)
+
+`uv run python scripts/power_years.py` reruns it in under three minutes (`--fast` in seconds, to `results_fast/`). It uses no downloaded data.
+
 ## Reproduce
 
 ```
