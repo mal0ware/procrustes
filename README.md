@@ -2,11 +2,34 @@
 
 [![ci](https://github.com/mal0ware/procrustes/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mal0ware/procrustes/actions/workflows/ci.yml)
 
-Tools that check whether a backtest was stretched to fit: the deflated Sharpe ratio, the probability of backtest overfitting, purged cross-validation and multiple-testing adjustments. I test them on simulated strategies and on a real family of 118 correlated trend rules on the US stock market.
+Try enough versions of a trading strategy and one of them will look good. Procrustes is a Python library that checks whether your backtest was stretched to fit. It has the deflated Sharpe ratio, the probability of backtest overfitting, purged cross-validation and multiple-testing adjustments.
+
+I tested the deflated Sharpe ratio on 118 correlated trend rules on the US stock market, in five-year windows from 1929 to 2025:
+
+- With no real edge, it passed the best rule in 0.7% of 10,000 datasets.
+- With a true Sharpe ratio of 1 planted in one rule, it caught it only 11% of the time.
+- A threshold set from the null itself caught it 32% of the time, with 5.3% false positives.
+
+So a pass means something, and a fail on five years of data is weak evidence.
+
+![Share of datasets where the best rule passes, with and without a planted edge, and the expected best Sharpe ratio with no edge.](results/family.png)
+
+## Run it
+
+You need [uv](https://docs.astral.sh/uv/).
+
+```
+git clone https://github.com/mal0ware/procrustes
+cd procrustes
+uv sync
+uv run python scripts/fetch_data.py          # one free file, no account
+uv run python scripts/reproduce.py --fast    # small run, finishes in seconds
+uv run pytest                                # 235 tests
+```
+
+The library matches 25 of 28 worked numbers from the source papers. PAPER.md explains the other three.
 
 ## The result
-
-You tried many versions of a strategy and the best one has a good Sharpe ratio. How much of that is skill, and how much is the number of tries?
 
 On the real rule family the deflated Sharpe ratio (DSR) almost never called a skill-less winner real. In 10,000 datasets where no rule had an edge, the best rule passed DSR > 0.95 in 0.7% of them when I counted all 118 rules as trials, and in 1.2% when I used the smaller effective number of trials from the correlation adjustment. The adjustment got the count about right: the rules have an average pairwise correlation near 0.5, the adjustment turns 118 rules into about 60, and the family behaved like 41 to 63 independent trials. The test is still well below a 5% false-positive rate. To pass, the winner has to beat the expected best of the skill-less trials by 1.645 of its own standard errors, and the best of many trials rarely lands that far above its expected value.
 
@@ -35,7 +58,7 @@ For power, I added a constant daily drift to one randomly chosen rule in each nu
 | 2 | 100% | 76.7% | 81.2% | 91.3% |
 | 3 | 100% | 98.8% | 99.2% | 99.8% |
 
-Each row pools 10,000 datasets, so a share near 1% has a standard error of about 0.1 points and a share near 50% about 0.5 points. In no window did the adjusted DSR exceed 2.2% false positives.
+Each row pools 10,000 datasets, except the "Threshold from the null" column, which is scored on 5,000 because the other half sets the threshold. In the other columns a share near 1% has a standard error of about 0.1 points and a share near 50% about 0.5 points. In no window did the adjusted DSR exceed 2.2% false positives.
 
 On the real, unflipped data the best rule in most windows from 1942 to 1985 was the price against its 10-day average, with annualised Sharpe ratios from 1.4 to 2.9. It passed DSR > 0.95 in 5 of the 20 windows with N = 118 and 6 with the adjusted N, all in windows between 1942 and 1976. No window after 1985 passed. In those six windows the market return's day-to-day autocorrelation was 0.12 to 0.32. In every window since 1995 it was between -0.23 and 0.03. A rule that follows the last few days earns money from that autocorrelation, and these returns are before costs. The tools found a real pattern in the data. That does not make it tradable. Per-window numbers are in [`results/family.md`](results/family.md).
 
@@ -111,13 +134,11 @@ With 118 trials, DSR > 0.95 with N = 118 does not reach 80% power for a true Sha
 ## Reproduce
 
 ```
-uv sync
 uv run python scripts/fetch_data.py
 uv run python scripts/reproduce.py
-uv run pytest
 ```
 
-`fetch_data.py` downloads one free file from Kenneth French's data library (no account or key) into `data/`, which is not committed. The full reproduce run takes about 11 minutes on my machine and rewrites everything in `results/`. `--fast` finishes in seconds on a smaller problem and writes to `results_fast/`. Seeds are fixed, so the tables come out identical on every run with the same download.
+`fetch_data.py` downloads one free file from Kenneth French's data library (no account or key) into `data/`, which is not committed. The full reproduce run takes about 11 minutes on my machine and rewrites everything in `results/` except the power by years files. `scripts/power_years.py` is a separate run that writes those. `--fast` finishes in seconds on a smaller problem and writes to `results_fast/`. Seeds are fixed, so the tables come out identical on every run with the same download.
 
 The library rebuilds the file monthly and sometimes revises old values. `results/data_fingerprint.csv` holds the date range, the sum and a SHA-256 hash of the series I used. If yours differs, the real-data tables will differ slightly.
 
@@ -228,7 +249,7 @@ The formulas and worked examples come from the first five papers. `PAPER.md` giv
 
 ## How it is tested
 
-`uv run pytest` runs 232 tests in under a minute.
+`uv run pytest` runs 235 tests in under a minute.
 
 - The deflated Sharpe ratio equals the probabilistic one when there is a single trial
 - The worked examples in the papers come out to the printed precision: the PSR and track-record examples, the deflated Sharpe example (0.1132 and 0.9004), the minimum backtest length figures, and Harvey, Liu and Zhu's Table 4
@@ -247,10 +268,11 @@ CI runs ruff, mypy, the data download, the tests and the fast reproduce.
 ```
 src/procrustes/          the library
 tests/                   maths tests and experiment tests
-scripts/reproduce.py     one command rebuilds every figure and table
+scripts/reproduce.py     rebuilds the figures and tables in results/, except power by years
 scripts/fetch_data.py    downloads the market series into data/
 scripts/trend_family.py  the moving-average rule family and its null
 scripts/leakage.py       the overlapping-label cross-validation experiment
+scripts/power_years.py   power of the DSR against years of data (separate run)
 results/                 committed figures and small tables
 PAPER.md                 citations, formulas, comparison with the sources, variants tried
 ```
