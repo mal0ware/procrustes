@@ -28,6 +28,16 @@ FloatArray = NDArray[np.float64]
 
 EULER_GAMMA: float = 0.5772156649015329
 
+# A standard deviation this far below the mean is rounding error from a
+# constant series, not real variation.
+_FLAT = 1e-9
+
+
+def require_finite(r: FloatArray) -> None:
+    """Refuse NaN and infinity, which would otherwise pass through as a Sharpe ratio of 0."""
+    if not np.all(np.isfinite(r)):
+        raise ValueError("returns must not contain NaN or infinity")
+
 
 def sharpe_ratio(returns: ArrayLike, axis: int = 0, ddof: int = 1) -> FloatArray:
     """Per-observation Sharpe ratio: mean over standard deviation.
@@ -51,7 +61,7 @@ def sharpe_ratio(returns: ArrayLike, axis: int = 0, ddof: int = 1) -> FloatArray
     mean = r.mean(axis=axis)
     std = r.std(axis=axis, ddof=ddof)
     out = np.zeros_like(mean)
-    np.divide(mean, std, out=out, where=std > 0)
+    np.divide(mean, std, out=out, where=std > _FLAT * np.abs(mean))
     return out
 
 
@@ -65,10 +75,11 @@ def return_moments(returns: ArrayLike) -> tuple[float, float, float, int]:
     n = r.size
     if n < 3:
         raise ValueError("need at least 3 observations")
+    require_finite(r)
     mean = float(r.mean())
     dev = r - mean
     m2 = float(np.mean(dev**2))
-    if m2 <= 0:
+    if m2 <= (_FLAT * mean) ** 2:
         raise ValueError("returns have zero variance")
     skew = float(np.mean(dev**3)) / m2**1.5
     kurt = float(np.mean(dev**4)) / m2**2
@@ -290,6 +301,7 @@ def deflated_sharpe_ratio_from_returns(
     r = np.asarray(returns, dtype=np.float64)
     if r.ndim != 2 or r.shape[1] < 2:
         raise ValueError("returns must be a T x N array with N >= 2")
+    require_finite(r)
     n_obs, n_trials = r.shape
     srs = sharpe_ratio(r)
     pick = int(np.argmax(srs)) if selected is None else int(selected)
