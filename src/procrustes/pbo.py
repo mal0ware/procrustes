@@ -14,6 +14,8 @@ from itertools import combinations
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from procrustes.sharpe import require_finite
+
 FloatArray = NDArray[np.float64]
 IntArray = NDArray[np.intp]
 Metric = Callable[[FloatArray], FloatArray]
@@ -63,7 +65,9 @@ def _sharpe_from_sums(s1: FloatArray, s2: FloatArray, n: int) -> FloatArray:
     mean = s1 / n
     var = (s2 - n * mean**2) / (n - 1)
     out = np.zeros_like(mean)
-    ok = var > 1e-300
+    # s2 - n*mean**2 loses all its digits on a constant column and leaves a tiny
+    # positive number, so compare the variance with the size of the squares.
+    ok = var > 1e-12 * s2 / n
     np.divide(mean, np.sqrt(var, where=ok, out=np.ones_like(var)), out=out, where=ok)
     return out
 
@@ -119,6 +123,8 @@ def cscv(
     t, n = r.shape
     if n < 2:
         raise ValueError("need at least two strategies")
+    if metric is None:
+        require_finite(r)
     block_len = t // n_blocks
     half_rows = block_len * (n_blocks // 2)
     if half_rows < 2:
