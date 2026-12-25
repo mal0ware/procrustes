@@ -91,6 +91,9 @@ def test_fractional_embargo() -> None:
     train, test = next(iter(cv.split(idx)))
     assert test.tolist() == list(range(50))
     assert train.tolist() == list(range(60, 200))
+    # a numpy float32 is a fraction too, not a count that rounds down to 0
+    train, _ = next(iter(PurgedKFold(4, embargo=np.float32(0.05)).split(idx)))  # type: ignore[arg-type]
+    assert train.tolist() == list(range(60, 200))
 
 
 def test_default_labels_reduce_to_plain_kfold() -> None:

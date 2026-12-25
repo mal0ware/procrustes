@@ -165,6 +165,8 @@ def cscv(
             oos_stat = np.asarray(metric(oos_rows), dtype=np.float64)[None, :]
             if is_stat.shape != (1, n) or oos_stat.shape != (1, n):
                 raise ValueError("metric must return one value per column")
+            if np.isnan(is_stat).any() or np.isnan(oos_stat).any():
+                raise ValueError("metric returned NaN, which cannot be ranked")
             _fill(c, c + 1, is_stat, oos_stat, selected, is_perf, oos_perf, rank)
 
     omega = rank / (n + 1.0)
