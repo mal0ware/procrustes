@@ -105,11 +105,11 @@ def hero(tid):
 def meters(tid):
     th = TH[tid]
     f = Fig(1280, 190, th, "Procrustes at a glance",
-            "118 trend rules, 10,000 no-edge datasets per row, 243 tests, 25 of 28 worked numbers from the source papers reproduced, "
+            "118 trend rules, 10,000 no-edge datasets per row, 244 tests, 25 of 28 worked numbers from the source papers reproduced, "
             "and daily US market returns from 1926 to 2025.")
     frame(f)
     cells = [("TREND RULES", "118", "average correlation near 0.5"), ("NULL DATASETS", "10,000", "per row, no rule has an edge"),
-             ("TESTS", "243", "run in under a minute"), ("PAPER NUMBERS", "25 of 28", "worked numbers, 3 explained"),
+             ("TESTS", "244", "run in under a minute"), ("PAPER NUMBERS", "25 of 28", "worked numbers, 3 explained"),
              ("DAILY DATA", "1926-2025", "French data library, free")]
     cw = (1280 - 80) / len(cells)
     for i, (k, v, s) in enumerate(cells):
