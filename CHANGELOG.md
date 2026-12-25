@@ -5,6 +5,8 @@ Dates and entries come from the commit history.
 ## Unreleased
 
 - A constant column now has Sharpe ratio 0. Before, rounding could give it a Sharpe ratio near 1e15 and it won every split of the overfitting test. `cscv`, `return_moments` and `deflated_sharpe_ratio_from_returns` refuse NaN and infinite returns. A full reproduce run gives the same tables.
+- `sharpe_ratio` now refuses NaN and infinity too, and `cscv` refuses a custom metric that returns NaN. Before, the NaN column won every split.
+- The purged splitters refuse NaN and NaT label times, which used to drop training samples silently, and treat any NumPy float embargo as a fraction.
 
 ## 2026-12
 

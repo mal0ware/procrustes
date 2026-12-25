@@ -184,8 +184,6 @@ PAPER.md                 citations, formulas, comparison with the sources, varia
 - The expected-maximum formula overshoots the exact value by 0.036 at 10 trials and 0.014 at 1,000, which makes the deflated Sharpe ratio slightly too strict.
 - This is research code. It is not investment advice and it does not trade.
 
-The name: Procrustes stretched or cut his guests to fit his bed, which is what an overfitted backtest does to data.
-
 ## Documentation
 
 - [`docs/guide.md`](docs/guide.md): the workflow, from counting trials to reading a result.

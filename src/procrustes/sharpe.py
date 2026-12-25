@@ -58,6 +58,7 @@ def sharpe_ratio(returns: ArrayLike, axis: int = 0, ddof: int = 1) -> FloatArray
         zero variance gets a Sharpe ratio of 0.
     """
     r = np.asarray(returns, dtype=np.float64)
+    require_finite(r)
     mean = r.mean(axis=axis)
     std = r.std(axis=axis, ddof=ddof)
     out = np.zeros_like(mean)

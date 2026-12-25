@@ -59,6 +59,9 @@ def purged_train_indices(
     numpy.ndarray
         Sorted positions of the samples that may be trained on.
     """
+    # NaN and NaT are the values that differ from themselves
+    if np.any(label_start != label_start) or np.any(label_end != label_end):
+        raise ValueError("label_start and label_end must not contain NaN or NaT")
     n = label_start.shape[0]
     keep = np.ones(n, dtype=bool)
     for a, b in test_blocks:
@@ -83,7 +86,7 @@ class _PurgedSplitter:
             raise ValueError("give both label_start and label_end, or neither")
         if isinstance(embargo, bool) or embargo < 0:
             raise ValueError("embargo must be a non-negative int or a fraction in [0, 1)")
-        if isinstance(embargo, float) and embargo >= 1:
+        if isinstance(embargo, float | np.floating) and embargo >= 1:
             raise ValueError("a fractional embargo must be below 1; pass an int for a count")
         self.label_start = None if label_start is None else np.asarray(label_start)
         self.label_end = None if label_end is None else np.asarray(label_end)
@@ -103,7 +106,7 @@ class _PurgedSplitter:
         return start, end
 
     def _embargo_count(self, n: int) -> int:
-        if isinstance(self.embargo, float):
+        if isinstance(self.embargo, float | np.floating):
             return int(n * self.embargo)
         return int(self.embargo)
 

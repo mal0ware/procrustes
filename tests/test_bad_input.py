@@ -3,6 +3,7 @@
 import numpy as np
 import pytest
 
+from procrustes.cv import PurgedKFold
 from procrustes.pbo import cscv
 from procrustes.sharpe import deflated_sharpe_ratio_from_returns, return_moments, sharpe_ratio
 
@@ -35,3 +36,15 @@ def test_missing_values_are_refused(bad: float) -> None:
             call()
     with pytest.raises(ValueError, match="NaN"):
         return_moments(r[:, 0])
+    with pytest.raises(ValueError, match="NaN"):
+        sharpe_ratio(r)
+    # a custom metric that cannot score a column must not win the ranking
+    with pytest.raises(ValueError, match="metric returned NaN"):
+        cscv(_returns(), 8, metric=lambda a: np.where(np.arange(5) == 3, np.nan, a.mean(0)))
+    # label times are checked too: NaT used to drop training samples without a word
+    dates = np.arange("2020-01-01", "2020-04-10", dtype="datetime64[D]")
+    for start, missing in ((np.arange(100.0), np.nan), (dates, np.datetime64("NaT", "D"))):
+        end = start.copy()
+        end[50] = missing
+        with pytest.raises(ValueError, match="NaN or NaT"):
+            list(PurgedKFold(5, start, end).split(np.zeros(100)))
