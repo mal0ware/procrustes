@@ -31,6 +31,8 @@ So a pass means something, and a fail on five years of data is weak evidence.
   <img src="assets/meters-light.svg" alt="Procrustes at a glance: 118 trend rules, 10,000 no-edge datasets per row, 243 tests, 25 of 28 worked numbers from the source papers reproduced, and daily US market returns from 1926 to 2025." width="100%">
 </picture>
 
+State of this repo (2026-12-24): a working research library, not published to PyPI. CI is green on `main`.
+
 ## Run it
 
 You need [uv](https://docs.astral.sh/uv/).
