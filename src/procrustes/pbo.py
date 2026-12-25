@@ -14,7 +14,7 @@ from itertools import combinations
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
-from procrustes.sharpe import require_finite
+from procrustes.sharpe import _FLAT, require_finite
 
 FloatArray = NDArray[np.float64]
 IntArray = NDArray[np.intp]
@@ -61,14 +61,42 @@ def _check_blocks(n_blocks: int) -> None:
         raise ValueError("n_blocks must be an even integer of at least 2")
 
 
-def _sharpe_from_sums(s1: FloatArray, s2: FloatArray, n: int) -> FloatArray:
-    mean = s1 / n
-    var = (s2 - n * mean**2) / (n - 1)
+def _block_stats(blocks: FloatArray) -> tuple[FloatArray, FloatArray, FloatArray]:
+    """Sum, mean and squared deviations about that mean, per block and column.
+
+    Each block is shifted by its first row before summing, so a constant block
+    has deviations of exactly 0 at any length.
+    """
+    first = blocks[:, 0, :]
+    shifted = blocks - first[:, None, :]
+    offset = shifted.mean(axis=1)
+    dev2 = ((shifted - offset[:, None, :]) ** 2).sum(axis=1)
+    return blocks.sum(axis=1), first + offset, dev2
+
+
+def _sharpe_of_halves(
+    mask: FloatArray,
+    pairs: tuple[IntArray, IntArray],
+    gap2: FloatArray,
+    total: FloatArray,
+    dev2: FloatArray,
+    block_len: int,
+) -> FloatArray:
+    """Sharpe ratio of every column over the blocks each row of ``mask`` selects.
+
+    The squared deviations are those within the blocks plus those between the
+    block means, and the second sum is ``Σ (mᵢ - mⱼ)² / k`` over the pairs of
+    the ``k`` selected blocks. Nothing is subtracted from a large number, so a
+    constant column keeps a variance of 0 however long it is.
+    """
+    k = int(mask[0].sum())
+    n = k * block_len
+    mean = mask @ total / n
+    between = (mask[:, pairs[0]] * mask[:, pairs[1]]) @ gap2 / k
+    var = (mask @ dev2 + block_len * between) / (n - 1)
+    std = np.sqrt(var)
     out = np.zeros_like(mean)
-    # s2 - n*mean**2 loses all its digits on a constant column and leaves a tiny
-    # positive number, so compare the variance with the size of the squares.
-    ok = var > 1e-12 * s2 / n
-    np.divide(mean, np.sqrt(var, where=ok, out=np.ones_like(var)), out=out, where=ok)
+    np.divide(mean, std, out=out, where=std > _FLAT * np.abs(mean))
     return out
 
 
@@ -105,7 +133,7 @@ def cscv(
     metric
         Performance statistic: a function mapping a ``rows × N`` array to N
         values, higher being better. Defaults to the Sharpe ratio, which is
-        computed from per-block sums and is much faster than a custom metric.
+        computed from per-block statistics and is much faster than a custom metric.
 
     Returns
     -------
@@ -144,17 +172,15 @@ def cscv(
     rank = np.empty(n_comb)
 
     if metric is None:
-        b1 = blocks.sum(axis=1)
-        b2 = (blocks**2).sum(axis=1)
-        tot1 = b1.sum(axis=0)
-        tot2 = b2.sum(axis=0)
-        step = max(1, _CHUNK_CELLS // n)
+        total, means, dev2 = _block_stats(blocks)
+        pairs = np.triu_indices(n_blocks, 1)
+        gap2 = (means[pairs[0]] - means[pairs[1]]) ** 2
+        step = max(1, _CHUNK_CELLS // max(n, pairs[0].size))
         for lo in range(0, n_comb, step):
             hi = min(lo + step, n_comb)
-            s1 = mask[lo:hi] @ b1
-            s2 = mask[lo:hi] @ b2
-            is_stat = _sharpe_from_sums(s1, s2, half_rows)
-            oos_stat = _sharpe_from_sums(tot1 - s1, tot2 - s2, half_rows)
+            is_mask = mask[lo:hi]
+            is_stat = _sharpe_of_halves(is_mask, pairs, gap2, total, dev2, block_len)
+            oos_stat = _sharpe_of_halves(1.0 - is_mask, pairs, gap2, total, dev2, block_len)
             _fill(lo, hi, is_stat, oos_stat, selected, is_perf, oos_perf, rank)
     else:
         all_blocks = np.arange(n_blocks)

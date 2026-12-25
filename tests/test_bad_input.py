@@ -27,6 +27,14 @@ def test_cash_column_is_never_picked_as_best() -> None:
     assert deflated_sharpe_ratio_from_returns(r).selected != 0
 
 
+def test_constant_column_stays_flat_in_a_long_series() -> None:
+    r = np.random.default_rng(0).normal(0.0, 0.01, (1_000_000, 2))
+    r[:, 0] = 0.0001
+    res = cscv(r, 8)
+    assert res.is_performance.max() < 1.0
+    assert res.oos_performance.max() < 1.0
+
+
 @pytest.mark.parametrize("bad", [np.nan, np.inf])
 def test_missing_values_are_refused(bad: float) -> None:
     r = _returns()
