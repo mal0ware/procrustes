@@ -8,7 +8,7 @@
 [![ci](https://github.com/mal0ware/procrustes/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mal0ware/procrustes/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-0b7a75)](LICENSE)
 [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-3776ab)](pyproject.toml)
-[![Tests: 235](https://img.shields.io/badge/tests-235-14212b)](#how-it-is-tested)
+[![Tests: 244](https://img.shields.io/badge/tests-244-14212b)](#how-it-is-tested)
 [![Papers: 25 of 28 numbers](https://img.shields.io/badge/papers-25%20of%2028%20numbers-c2410c)](#comparison-with-the-sources)
 [![Status: research code](https://img.shields.io/badge/status-research%20code-6f7c84)](#limits)
 
@@ -28,8 +28,10 @@ So a pass means something, and a fail on five years of data is weak evidence.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/meters-dark.svg">
-  <img src="assets/meters-light.svg" alt="Procrustes at a glance: 118 trend rules, 10,000 no-edge datasets per row, 235 tests, 25 of 28 worked numbers from the source papers reproduced, and daily US market returns from 1926 to 2025." width="100%">
+  <img src="assets/meters-light.svg" alt="Procrustes at a glance: 118 trend rules, 10,000 no-edge datasets per row, 244 tests, 25 of 28 worked numbers from the source papers reproduced, and daily US market returns from 1926 to 2025." width="100%">
 </picture>
+
+State of this repo (2026-12-24): a working research library, not published to PyPI. CI is green on `main`.
 
 ## Run it
 
@@ -41,7 +43,7 @@ cd procrustes
 uv sync
 uv run python scripts/fetch_data.py          # one free file, no account
 uv run python scripts/reproduce.py --fast    # small run, finishes in seconds
-uv run pytest                                # 235 tests
+uv run pytest                                # 244 tests
 ```
 
 The library matches 25 of 28 worked numbers from the source papers. PAPER.md explains the other three.
@@ -139,7 +141,7 @@ The formulas and worked examples come from the first five papers. `PAPER.md` giv
 
 ## How it is tested
 
-`uv run pytest` runs 235 tests in under a minute.
+`uv run pytest` runs 244 tests in under a minute.
 
 - The deflated Sharpe ratio equals the probabilistic one when there is a single trial
 - The worked examples in the papers come out to the printed precision: the PSR and track-record examples, the deflated Sharpe example (0.1132 and 0.9004), the minimum backtest length figures, and Harvey, Liu and Zhu's Table 4
